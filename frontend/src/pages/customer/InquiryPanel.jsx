@@ -63,7 +63,12 @@ export default function InquiryPanel({ applicationId }) {
               </div>
               <p className="text-white/60 text-xs mt-1">{i.message}</p>
               {i.response && (
-                <p className="text-emerald-300 text-xs mt-2 border-t border-white/10 pt-2">{i.response}</p>
+                <div className="mt-2 border-t border-white/10 pt-2">
+                  <p className="text-emerald-300 text-xs">{i.response}</p>
+                  {i.respondedByName && (
+                    <p className="text-white/30 text-[10px] mt-1">— {i.respondedByName}</p>
+                  )}
+                </div>
               )}
             </div>
           ))}

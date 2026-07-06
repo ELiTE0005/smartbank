@@ -11,6 +11,41 @@ import DocumentUploadPanel from './DocumentUploadPanel'
 import OfferCard from './OfferCard'
 import InquiryPanel from './InquiryPanel'
 
+function AuditTrail({ applicationId }) {
+  const [log, setLog] = useState([])
+  const [open, setOpen] = useState(false)
+
+  useEffect(() => {
+    if (open) {
+      client.get(`/applications/${applicationId}/audit`).then((r) => setLog(r.data))
+    }
+  }, [open, applicationId])
+
+  return (
+    <Card>
+      <button onClick={() => setOpen((v) => !v)}
+        className="w-full flex items-center justify-between text-sm text-white/60 hover:text-white">
+        <span>Application History</span>
+        <span>{open ? '▲' : '▼'}</span>
+      </button>
+      {open && (
+        <div className="mt-3 space-y-2 max-h-56 overflow-y-auto">
+          {log.length === 0 && <p className="text-xs text-white/40">No history yet.</p>}
+          {log.map((entry) => (
+            <div key={entry.id} className="flex gap-3 text-xs border-l-2 border-white/10 pl-3">
+              <div className="flex-1">
+                <span className="text-sky-300 font-medium">{entry.action.replace(/_/g, ' ')}</span>
+                <span className="text-white/50 ml-2">{entry.detail}</span>
+              </div>
+              <div className="text-white/30 shrink-0">{new Date(entry.timestamp).toLocaleString()}</div>
+            </div>
+          ))}
+        </div>
+      )}
+    </Card>
+  )
+}
+
 export default function CustomerPortalPage() {
   const { user, logout } = useAuth()
   const [applications, setApplications] = useState([])
@@ -138,6 +173,7 @@ export default function CustomerPortalPage() {
               )}
 
               <InquiryPanel applicationId={selected.id} />
+              <AuditTrail applicationId={selected.id} />
             </>
           )}
         </main>

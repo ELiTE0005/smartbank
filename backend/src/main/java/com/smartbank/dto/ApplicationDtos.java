@@ -54,6 +54,8 @@ public class ApplicationDtos {
             Integer offerTenureMonths,
             OfferStatus offerStatus,
             String officerNotes,
+            Boolean escalated,
+            Instant escalatedAt,
             Instant submittedAt,
             Instant docsVerifiedAt,
             Instant scoredAt,
@@ -85,5 +87,17 @@ public class ApplicationDtos {
             Long documentsVerifiedCount,
             Long documentsTotalCount,
             Instant submittedAt
+    ) {}
+
+    public record AnalyticsSummary(
+            long total,
+            long docsPending,
+            long underReview,
+            long approved,
+            long rejected,
+            long disbursed,
+            double approvalRatePct,
+            double avgScore,
+            double avgDaysToDecision
     ) {}
 }

@@ -4,9 +4,11 @@ import com.smartbank.domain.LoanApplication;
 import com.smartbank.domain.Role;
 import com.smartbank.domain.User;
 import com.smartbank.dto.ApplicationDtos.*;
+import com.smartbank.dto.AuditDtos.AuditLogResponse;
 import com.smartbank.exception.BadRequestException;
 import com.smartbank.security.CurrentUserProvider;
 import com.smartbank.service.ApplicationService;
+import com.smartbank.service.AuditService;
 import com.smartbank.service.DtoMapper;
 import jakarta.validation.Valid;
 import org.springframework.security.core.Authentication;
@@ -19,11 +21,17 @@ import java.util.List;
 public class ApplicationController {
 
     private final ApplicationService applicationService;
+    private final AuditService auditService;
     private final CurrentUserProvider currentUserProvider;
     private final DtoMapper mapper;
 
-    public ApplicationController(ApplicationService applicationService, CurrentUserProvider currentUserProvider, DtoMapper mapper) {
+    public ApplicationController(
+            ApplicationService applicationService,
+            AuditService auditService,
+            CurrentUserProvider currentUserProvider,
+            DtoMapper mapper) {
         this.applicationService = applicationService;
+        this.auditService = auditService;
         this.currentUserProvider = currentUserProvider;
         this.mapper = mapper;
     }
@@ -57,6 +65,16 @@ public class ApplicationController {
         requireCustomer(user);
         LoanApplication app = applicationService.respondToOffer(id, user, request.accept());
         return mapper.toApplicationResponse(app);
+    }
+
+    @GetMapping("/{id}/audit")
+    public List<AuditLogResponse> auditTrail(@PathVariable Long id, Authentication auth) {
+        User user = currentUserProvider.get(auth);
+        LoanApplication app = applicationService.getOrThrow(id);
+        requireOwnerOrOfficer(app, user);
+        return auditService.getForApplication(app).stream()
+                .map(mapper::toAuditLogResponse)
+                .toList();
     }
 
     private void requireCustomer(User user) {

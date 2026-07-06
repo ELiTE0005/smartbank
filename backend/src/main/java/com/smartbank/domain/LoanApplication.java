@@ -97,6 +97,11 @@ public class LoanApplication {
     private User decidedBy;
 
     @Column(nullable = false)
+    private Boolean escalated = false;
+
+    private Instant escalatedAt;
+
+    @Column(nullable = false)
     private Instant submittedAt = Instant.now();
 
     private Instant docsVerifiedAt;
@@ -367,6 +372,22 @@ public class LoanApplication {
 
     public void setDecidedBy(User decidedBy) {
         this.decidedBy = decidedBy;
+    }
+
+    public Boolean getEscalated() {
+        return escalated;
+    }
+
+    public void setEscalated(Boolean escalated) {
+        this.escalated = escalated;
+    }
+
+    public Instant getEscalatedAt() {
+        return escalatedAt;
+    }
+
+    public void setEscalatedAt(Instant escalatedAt) {
+        this.escalatedAt = escalatedAt;
     }
 
     public Instant getSubmittedAt() {

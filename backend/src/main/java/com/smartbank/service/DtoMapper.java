@@ -1,10 +1,12 @@
 package com.smartbank.service;
 
+import com.smartbank.domain.AuditLog;
 import com.smartbank.domain.DocumentRecord;
 import com.smartbank.domain.LoanApplication;
 import com.smartbank.dto.ApplicationDtos.ApplicationQueueRow;
 import com.smartbank.dto.ApplicationDtos.ApplicationResponse;
 import com.smartbank.dto.ApplicationDtos.ScoreBreakdown;
+import com.smartbank.dto.AuditDtos.AuditLogResponse;
 import com.smartbank.dto.DocumentDtos.DocumentResponse;
 import com.smartbank.dto.InquiryDtos;
 import com.smartbank.domain.DocumentStatus;
@@ -43,6 +45,8 @@ public class DtoMapper {
                 app.getOfferTenureMonths(),
                 app.getOfferStatus(),
                 app.getOfficerNotes(),
+                app.getEscalated(),
+                app.getEscalatedAt(),
                 app.getSubmittedAt(),
                 app.getDocsVerifiedAt(),
                 app.getScoredAt(),
@@ -82,6 +86,9 @@ public class DtoMapper {
     }
 
     public InquiryDtos.InquiryResponse toInquiryResponse(Inquiry inquiry) {
+        String respondedByName = inquiry.getRespondedBy() != null
+                ? inquiry.getRespondedBy().getFullName()
+                : null;
         return new InquiryDtos.InquiryResponse(
                 inquiry.getId(),
                 inquiry.getApplication().getId(),
@@ -90,7 +97,20 @@ public class DtoMapper {
                 inquiry.getResponse(),
                 inquiry.getAnswered(),
                 inquiry.getCreatedAt(),
-                inquiry.getRespondedAt()
+                inquiry.getRespondedAt(),
+                respondedByName
+        );
+    }
+
+    public AuditLogResponse toAuditLogResponse(AuditLog log) {
+        Long appId = log.getApplication() != null ? log.getApplication().getId() : null;
+        return new AuditLogResponse(
+                log.getId(),
+                appId,
+                log.getAction(),
+                log.getDetail(),
+                log.getActor(),
+                log.getTimestamp()
         );
     }
 

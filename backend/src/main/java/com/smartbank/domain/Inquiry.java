@@ -33,7 +33,7 @@ public class Inquiry {
 
     private Instant respondedAt;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "responded_by")
     private User respondedBy;
 

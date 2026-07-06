@@ -23,6 +23,7 @@ public class InquiryDtos {
             String response,
             Boolean answered,
             Instant createdAt,
-            Instant respondedAt
+            Instant respondedAt,
+            String respondedByName
     ) {}
 }

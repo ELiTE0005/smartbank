@@ -23,20 +23,27 @@ export default function OfficerDashboardPage() {
   const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState(null)
 
-  const loadQueue = useCallback(async () => {
-    const { data } = await client.get('/officer/queue')
+  const loadQueue = useCallback(async (searchTerm) => {
+    const params = {}
+    if (searchTerm) params.search = searchTerm
+    const { data } = await client.get('/officer/queue', { params })
     setQueue(data)
   }, [])
 
+  // Debounce search → server
   useEffect(() => {
-    loadQueue()
-    const interval = setInterval(loadQueue, 8000)
+    const t = setTimeout(() => loadQueue(search), 350)
+    return () => clearTimeout(t)
+  }, [search, loadQueue])
+
+  // Polling keeps queue fresh (uses current search)
+  useEffect(() => {
+    const interval = setInterval(() => loadQueue(search), 8000)
     return () => clearInterval(interval)
-  }, [loadQueue])
+  }, [search, loadQueue])
 
   const filtered = queue.filter((row) => {
     if (filter !== 'ALL' && row.decisionBand !== filter) return false
-    if (search && !row.applicantName.toLowerCase().includes(search.toLowerCase()) && !String(row.id).includes(search)) return false
     return true
   })
 

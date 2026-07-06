@@ -46,6 +46,14 @@ export default function NotificationBell() {
       </button>
       {open && (
         <div className="absolute right-0 mt-2 w-80 max-h-96 overflow-y-auto rounded-lg border border-white/10 bg-[#16181f] shadow-xl z-50">
+          {unread > 0 && (
+            <div className="sticky top-0 bg-[#16181f] border-b border-white/10 px-3 py-2 flex justify-end">
+              <button onClick={async () => { await client.post('/notifications/read-all'); load() }}
+                className="text-[10px] text-sky-400 hover:text-sky-300">
+                Mark all read
+              </button>
+            </div>
+          )}
           {notifications.length === 0 && (
             <div className="p-3 text-xs text-white/50">No notifications yet.</div>
           )}

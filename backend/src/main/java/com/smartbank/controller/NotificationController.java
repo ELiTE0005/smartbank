@@ -43,4 +43,15 @@ public class NotificationController {
         n.setRead(true);
         return mapper.toNotificationResponse(notificationRepository.save(n));
     }
+
+    @PostMapping("/read-all")
+    public List<NotificationResponse> markAllRead(Authentication auth) {
+        User user = currentUserProvider.get(auth);
+        List<Notification> unread = notificationRepository.findByRecipientOrderByCreatedAtDesc(user)
+                .stream().filter(n -> !n.getRead()).toList();
+        unread.forEach(n -> n.setRead(true));
+        notificationRepository.saveAll(unread);
+        return notificationRepository.findByRecipientOrderByCreatedAtDesc(user)
+                .stream().map(mapper::toNotificationResponse).toList();
+    }
 }

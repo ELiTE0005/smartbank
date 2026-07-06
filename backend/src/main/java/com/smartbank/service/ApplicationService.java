@@ -234,6 +234,20 @@ public class ApplicationService {
         return applicationRepository.save(app);
     }
 
+    @Transactional
+    public LoanApplication escalate(Long applicationId, User officer) {
+        LoanApplication app = getOrThrow(applicationId);
+        if (app.getStatus() != ApplicationStatus.OFFICER_REVIEW) {
+            throw new BadRequestException("Only applications under OFFICER_REVIEW can be escalated");
+        }
+        app.setEscalated(true);
+        app.setEscalatedAt(Instant.now());
+        app = applicationRepository.save(app);
+        auditService.log(app, "ESCALATED", "Escalated for senior review by " + officer.getEmail(), officer.getEmail());
+        notificationService.notify(app.getApplicant(), app, "Your application has been escalated for senior review.");
+        return app;
+    }
+
     public LoanApplication getOrThrow(Long id) {
         return applicationRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Application " + id + " not found"));
@@ -245,6 +259,49 @@ public class ApplicationService {
 
     public List<LoanApplication> getQueue() {
         return applicationRepository.findAllByOrderBySubmittedAtDesc();
+    }
+
+    public List<LoanApplication> getQueueByStatus(ApplicationStatus status) {
+        return applicationRepository.findByStatusOrderBySubmittedAtDesc(status);
+    }
+
+    public List<LoanApplication> searchQueue(String query) {
+        return applicationRepository.searchQueue(query);
+    }
+
+    public AnalyticsSummary getAnalyticsSummary() {
+        List<LoanApplication> all = applicationRepository.findAll();
+        long total = all.size();
+        long docsPending = all.stream().filter(a ->
+                a.getStatus() == ApplicationStatus.DOCS_PENDING ||
+                a.getStatus() == ApplicationStatus.DOCS_VERIFIED).count();
+        long underReview = all.stream().filter(a ->
+                a.getStatus() == ApplicationStatus.OFFICER_REVIEW).count();
+        long approved = all.stream().filter(a ->
+                a.getStatus() == ApplicationStatus.APPROVED ||
+                a.getStatus() == ApplicationStatus.OFFER_ACCEPTED ||
+                a.getStatus() == ApplicationStatus.DISBURSED).count();
+        long rejected = all.stream().filter(a ->
+                a.getStatus() == ApplicationStatus.REJECTED ||
+                a.getStatus() == ApplicationStatus.OFFER_DECLINED).count();
+        long disbursed = all.stream().filter(a ->
+                a.getStatus() == ApplicationStatus.DISBURSED).count();
+
+        double approvalRate = total > 0 ? Math.round((double) approved / total * 1000) / 10.0 : 0.0;
+        double avgScore = all.stream()
+                .filter(a -> a.getTotalScore() != null)
+                .mapToInt(LoanApplication::getTotalScore)
+                .average().orElse(0.0);
+        avgScore = Math.round(avgScore * 10) / 10.0;
+
+        double avgDays = all.stream()
+                .filter(a -> a.getSubmittedAt() != null && a.getDecidedAt() != null)
+                .mapToDouble(a -> Duration.between(a.getSubmittedAt(), a.getDecidedAt()).toMinutes() / (60.0 * 24.0))
+                .average().orElse(0.0);
+        avgDays = Math.round(avgDays * 100) / 100.0;
+
+        return new AnalyticsSummary(total, docsPending, underReview, approved, rejected, disbursed,
+                approvalRate, avgScore, avgDays);
     }
 
     public List<TurnaroundStage> getTurnaroundAnalytics() {
